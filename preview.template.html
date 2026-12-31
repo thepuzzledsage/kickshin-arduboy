@@ -1,0 +1,62 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kickshin Skateboarding</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14151a;color:#f7f7ec;font:16px system-ui}main{width:min(92vw,768px);padding:24px 0}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:16px;font:bold 13px monospace;letter-spacing:2px}strong{font:italic 900 32px Arial;letter-spacing:-2px;color:#c6ff45}canvas{display:block;width:100%;image-rendering:pixelated;outline:2px solid #46474d}nav{margin:22px 0}button{flex:1;background:#303139;color:inherit;border:0;border-bottom:4px solid #08090a;border-radius:8px;padding:13px 0;font:bold 14px monospace;touch-action:none;user-select:none}button:active,button.on{background:#c6ff45;color:black;transform:translateY(2px)}b{display:block;font-size:20px;margin-bottom:5px}footer{color:#bbbdc8;font-size:14px;line-height:1.6}
+small{font: bold 12px monospace;letter-spacing:1px;display:block}
+</style>
+<main><header><strong>KICKSHIN <small>SKATEBOARDING</small></strong>VARIANT</header>
+<canvas width=128 height=64 aria-label="Kickshin Skateboarding"></canvas>
+<nav><button data-key=4><b>&larr;</b></button><button data-key=16><b>&uarr;</b></button><button data-key=32><b>&darr;</b></button><button data-key=8><b>&rarr;</b></button><button data-key=1><b>A</b>Jump</button><button data-key=2><b>B</b>Pause</button></nav>
+<footer>On the title screen, tap Up to switch between Cruise and Five Hearts. A starts with sound, B starts silent. Choose a spot with the arrows and press A. Space also works as A.</footer>
+<footer style="margin-top:10px">A jumps. In the air, tap A again with Left for a kickflip, Right for a heelflip or Up for an impossible. Tap Down in midair to slam down. Down on the ground or on a rail crouches.</footer>
+<footer style="margin-top:10px">B pauses. While paused, A returns to the map and Up toggles sound. Finish with 80 or more to earn a star. Stars last for this session. RECOVERY_TEXT</footer></main>
+<script>
+const ctx=document.querySelector('canvas').getContext('2d'), img=ctx.createImageData(128,64),buttons=[...document.querySelectorAll('button')];
+let held=0,taps=0,audio;
+function sfx(id){
+ if(!id||!audio||audio.state!=='running')return;
+ const t=audio.currentTime,d=[0,.032,.068,.082,.075,.22][id];
+ const buffer=audio.createBuffer(1,Math.ceil(d*audio.sampleRate),audio.sampleRate);
+ const samples=buffer.getChannelData(0);
+ let phase=0,prev=0;
+ for(let i=0;i<samples.length;i++){
+   const f=i/samples.length,r=Math.random()*2-1;
+   phase+=6.283*[0,175,610-510*f,1450+500*r,195-135*f,320-230*f][id]/audio.sampleRate;
+   const noise=id===3?r-prev:r;
+   prev=r;
+   const mix=[0,.6,.32,.65,.22,.8][id];
+   samples[i]=[0,.045,.21,.085,.21,.15][id]*(1-f)**2*(mix*noise+(1-mix)*Math.sin(phase));
+ }
+ const src=audio.createBufferSource();src.buffer=buffer;src.connect(audio.destination);src.start(t);
+}
+function key(k,down){
+ if(down&&window.AudioContext){
+   if(!audio)audio=new AudioContext();
+   if(audio.state==='suspended')audio.resume();
+ }
+ if(down){taps|=k;held|=k}else held&=~k;
+ buttons.forEach(b=>b.classList.toggle('on',!!(held&b.dataset.key)))
+}
+for(const b of buttons){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key(+b.dataset.key,true)};
+ b.onlostpointercapture=()=>key(+b.dataset.key,false);
+ b.oncontextmenu=e=>e.preventDefault()
+}
+window.onkeydown=window.onkeyup=e=>{
+ const k={KeyA:1,Space:1,KeyB:2,ArrowLeft:4,ArrowRight:8,ArrowUp:16,ArrowDown:32}[e.code];
+ if(k){e.preventDefault();if(!e.repeat)key(k,e.type==='keydown')}
+};
+window.onblur=()=>{key(63,false);taps=0};
+WebAssembly.instantiate(Uint8Array.from(atob('WASMBYTES'),c=>c.charCodeAt(0))).then(({instance:{exports:g}})=>{
+ const p=new Uint8Array(g.memory.buffer,g.screen(),1024);
+ setInterval(()=>{
+ if(document.hidden)return;
+ const changed=g.frame(held|taps);taps=0;sfx(g.soundEvent());if(!changed)return;
+ for(let i=0;i<8192;i++){
+ let light=p[(i&127)+128*(i>>10)]&(1<<((i>>7)&7));
+ const j=4*i;img.data[j]=light?248:5;img.data[j+1]=light?250:7;img.data[j+2]=light?240:11;img.data[j+3]=255
+ }
+ ctx.putImageData(img,0,0)
+ },1000/30)
+})
+</script></html>
+
