@@ -6,7 +6,7 @@ Another one! Skateboarding this time! - Arduboy FX
 
 In Kickshin, the player will travel the world and play skate levels the way I always imagined a game like this should look.
 
-[Play.html](Play.html) · [Kickshin.hex](Kickshin.hex) · [House of Pineau](https://elpineau.com)
+[Play](https://thepuzzledsage.itch.io/kickshin-skateboarding) · [Downloads](https://github.com/thepuzzledsage/kickshin-arduboy/releases/tag/v1.0.0) · [Play.html](Play.html) · [Kickshin.hex](Kickshin.hex) · [House of Pineau](https://elpineau.com)
 
 [Controls](CONTROLS.md) · [Build](REBUILD.md) · [Tests](TESTING.md)
 
